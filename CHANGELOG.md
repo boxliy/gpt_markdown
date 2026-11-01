@@ -1,3 +1,12 @@
+## Unreleased
+
+### Fixed
+
+* Streaming: a closing fence arriving across chunks no longer briefly adds a
+  code line that disappears when the fence closes. The code body still streams.
+* Streaming: partial formula closers stay out of the TeX body, and dollar
+  display maths stay in one segment across blank lines.
+
 ## 1.4.0
 
 ### Added

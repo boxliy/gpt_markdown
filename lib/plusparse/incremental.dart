@@ -628,8 +628,9 @@ class _IncrementalMdViewState extends State<_IncrementalMdView>
     }
     // An open fence streams as itself — its backticks are not inline
     // delimiters, and its body must not be withheld.
-    if (_hasOpenFence(last)) {
-      return segments;
+    if (openFenceAfter(last.split('\n')) != null) {
+      final safe = widget.revealing ? inlineSafeLength(last) : last.length;
+      return [...segments.take(segments.length - 1), last.substring(0, safe)];
     }
     // Fences that have already closed are opaque to the inline scanner too:
     // only the prose after the last one is scanned, or a closed fence's
@@ -729,13 +730,6 @@ class _IncrementalMdViewState extends State<_IncrementalMdView>
     });
   }
 
-  /// Whether [segment] contains a fence that has not closed yet.
-  ///
-  /// The same fence rules [splitStreamSegments] and the parser use, so they
-  /// all agree about what is inside a fence.
-  static bool _hasOpenFence(String segment) =>
-      openFenceAfter(segment.split('\n')) != null;
-
   /// Offset just past the last line that closes a fence in [segment], or 0.
   static int _afterLastFence(String segment) {
     FenceOpen? open;
@@ -815,6 +809,7 @@ class _IncrementalMdViewState extends State<_IncrementalMdView>
               source,
               blockRegistry: widget.config.blockRegistry,
               html: widget.config.markdownHtml,
+              useDollarSignsForLatex: widget.holdMathDollars,
             ),
           )
         : <String>[source];

@@ -55,6 +55,19 @@ int inlineSafeLength(
   bool holdMathDollars = false,
   MarkdownHtml? html,
 }) {
+  final fence = openFenceAfter(source.split('\n'));
+  if (fence != null) {
+    final lineStart = source.lastIndexOf('\n') + 1;
+    final line = unquoted(source.substring(lineStart)).trim();
+    // A partial closer otherwise appears as an extra code line, then
+    // disappears once its run is complete. The rest of the body stays live.
+    if (line.isEmpty ||
+        (line.length < fence.length &&
+            line.codeUnits.every((unit) => unit == fence.fenceChar))) {
+      return lineStart;
+    }
+    return source.length;
+  }
   final tags = html ?? MarkdownHtml.defaults;
   var limit = source.length;
 

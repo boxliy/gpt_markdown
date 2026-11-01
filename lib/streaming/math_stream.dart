@@ -56,7 +56,9 @@ import '../plusparse/scanner.dart';
     if (dollarsAreMath && c == 0x24 /* $ */ ) {
       if (i + 1 < n && source.codeUnitAt(i + 1) == 0x24) {
         final end = source.indexOf(r'$$', i + 2);
-        if (end == -1) return _open(source, i, i + 2, r'\[', r'\]');
+        if (end == -1) {
+          return _open(source, i, i + 2, r'\[', r'\]', sourceCloser: r'$$');
+        }
         i = end + 2;
         continue;
       }
@@ -91,9 +93,20 @@ import '../plusparse/scanner.dart';
   int start,
   int bodyStart,
   String opener,
-  String closer,
-) {
-  final body = _withoutPartialTail(source.substring(bodyStart));
+  String closer, {
+  String? sourceCloser,
+}) {
+  var body = source.substring(bodyStart);
+  final delimiter = sourceCloser ?? closer;
+  // A chunk may end halfway through the actual closer. It is syntax still
+  // arriving, not formula content (a lone `$` inside \[...\] is invalid TeX).
+  for (var length = delimiter.length - 1; length > 0; length--) {
+    if (body.endsWith(delimiter.substring(0, length))) {
+      body = body.substring(0, body.length - length);
+      break;
+    }
+  }
+  body = _withoutPartialTail(body);
   // Nothing to draw yet: an empty formula would only flash an empty box.
   if (body.trim().isEmpty) return null;
   return (start: start, completed: '$opener$body $closer');

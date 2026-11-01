@@ -30,6 +30,7 @@ List<String> splitStreamSegments(
   String src, {
   MarkdownBlockRegistry? blockRegistry,
   MarkdownHtml? html,
+  bool useDollarSignsForLatex = false,
 }) {
   final normalized = src.contains('\r')
       ? src.replaceAll('\r\n', '\n').replaceAll('\r', '\n')
@@ -38,7 +39,7 @@ List<String> splitStreamSegments(
   final segments = <String>[];
   final current = <String>[];
   FenceOpen? fence;
-  var inLatex = false;
+  String? latexCloser;
   var inComment = false;
   final htmlBlocks = HtmlBlockTracker(html ?? MarkdownHtml.defaults);
 
@@ -61,10 +62,10 @@ List<String> splitStreamSegments(
       }
       continue;
     }
-    if (inLatex) {
+    if (latexCloser != null) {
       current.add(line);
-      if (line.contains('\\]')) {
-        inLatex = false;
+      if (line.contains(latexCloser)) {
+        latexCloser = null;
       }
       continue;
     }
@@ -127,8 +128,12 @@ List<String> splitStreamSegments(
         rest = rest.substring(2);
       }
       if (!rest.contains('\\]')) {
-        inLatex = true;
+        latexCloser = r'\]';
       }
+    } else if (useDollarSignsForLatex &&
+        trimmed.startsWith(r'$$') &&
+        !trimmed.substring(2).contains(r'$$')) {
+      latexCloser = r'$$';
     }
   }
   closeSegment();
@@ -143,14 +148,18 @@ class MarkdownSegmentCache {
   List<String> _segments = const [];
   MarkdownBlockRegistry? _registry;
   MarkdownHtml? _html;
+  bool _dollars = false;
 
   List<String> update(
     String source, {
     MarkdownBlockRegistry? blockRegistry,
     MarkdownHtml? html,
+    bool useDollarSignsForLatex = false,
   }) {
     final sameRules =
-        identical(_registry, blockRegistry) && identical(_html, html);
+        identical(_registry, blockRegistry) &&
+        identical(_html, html) &&
+        _dollars == useDollarSignsForLatex;
     if (source == _source && sameRules) {
       return _segments;
     }
@@ -173,11 +182,13 @@ class MarkdownSegmentCache {
         source.substring(from),
         blockRegistry: blockRegistry,
         html: html,
+        useDollarSignsForLatex: useDollarSignsForLatex,
       ),
     ]);
     _source = source;
     _registry = blockRegistry;
     _html = html;
+    _dollars = useDollarSignsForLatex;
     return _segments;
   }
 }
